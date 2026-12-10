@@ -43,8 +43,8 @@ Average of 100 runs on `heart.csv`:
 
 | Data | Existing SVM | With poison detection |
 |------|--------------|-----------------------|
-| Full dataset (303 rows) | 56.7% +- 6.7 | 64.6% +- 6.2 |
-| One worker's half (151 rows) | 59.4% +- 8.1 | 59.3% +- 7.1 |
+| Full dataset (304 rows) | 56.7% +- 6.7 | 64.6% +- 6.2 |
+| One worker's half (152 rows) | 59.4% +- 8.1 | 59.3% +- 7.1 |
 
 One run through the GUI (Upload, Divide, Basic-DML, Semi-DML, Graph):
 
@@ -81,6 +81,6 @@ In the GUI: **Upload Dataset** (pick `dataset/heart.csv`), **Divide Dataset**,
 | Path | Purpose |
 |------|---------|
 | `CenterServer/` | GUI and coordinator, sample dataset |
-| `Worker1/`, `Worker2/` | Worker nodes; `dataset.csv` is overwritten with the share received |
+| `Worker1/`, `Worker2/` | Worker nodes; each trains on the share it receives |
 | `Data Poison Detection Schemes for Distributed Machine Learning.docx` | Project report |
 | `business.zip` | Extra CSV (NZ business financial data), not used by the code |

@@ -3,7 +3,7 @@ import socket
 from threading import Thread 
 from socketserver import ThreadingMixIn
 import json
-import os
+import io
 
 import pandas as pd
 import numpy as np
@@ -28,11 +28,10 @@ def runExistingSVM(dataset):
     X = X[indices]
     Y = Y[indices]
     X_train, X_test, y_train, y_test = train_test_split(X, Y, test_size=0.2)
+    X_train, y_train = poisonData(X_train, y_train)
     cls = svm.SVC()
     cls.fit(X_train, y_train)
     prediction_data = cls.predict(X_test)
-    for i in range(0,20):
-        y_test[i] = 10
     svm_acc = accuracy_score(y_test,prediction_data)*100
     return svm_acc
 
@@ -73,11 +72,7 @@ def startApplicationServer():
             data = json.loads(data.decode())
             request_type = str(data.get("type"))
             if request_type == 'basicDML':
-                data = str(data.get("dataset"))
-                f = open("dataset.csv", "w")
-                f.write(data)
-                f.close()
-                dataset = pd.read_csv("dataset.csv")
+                dataset = pd.read_csv(io.StringIO(str(data.get("dataset"))))
                 existing_svm_accuracy = runExistingSVM(dataset)
                 basic_dm_accuracy = runDMLwithPoisonDataDetection(dataset)
                 print("SVM Accuracy without Data Poison Detection : "+str(existing_svm_accuracy))
