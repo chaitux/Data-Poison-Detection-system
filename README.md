@@ -46,7 +46,11 @@ Average of 100 runs on `heart.csv`:
 | Full dataset (303 rows) | 56.7% +- 6.7 | 64.6% +- 6.2 |
 | One worker's half (151 rows) | 59.4% +- 8.1 | 59.3% +- 7.1 |
 
-Detection helps on the full dataset. On a worker's half the test set is only
+One run through the GUI (Upload, Divide, Basic-DML, Semi-DML, Graph):
+
+![Accuracy comparison](images/accuracy_graph.png)
+
+Single runs vary a lot. Detection helps on the full dataset. On a worker's half the test set is only
 31 rows, so single runs swing by several points and the two models come out
 even on average.
 
