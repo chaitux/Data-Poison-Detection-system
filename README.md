@@ -24,11 +24,31 @@ binary `target`).
   comparison bar chart.
 - **Worker1 / Worker2** (`Worker1/Worker1.py`, `Worker2/Worker2.py`): socket
   servers that receive a dataset share and train two models:
-  - *Existing SVM*: plain `svm.SVC` with no poison filtering.
+  - *Existing SVM*: plain `svm.SVC` trained on the poisoned data.
   - *Basic DML*: `IsolationForest(contamination=0.1)` removes the most
     anomalous 10% of training rows, then trains `svm.SVC`.
 - **Semi-DML**: the center server runs the same IsolationForest + SVM pipeline
   on the full dataset.
+
+## Poisoning
+
+Before training, each model's training set gets 10% extra rows: copies of
+real rows with every feature multiplied by a random factor between 3 and 6 and
+the label flipped. The test set is left clean, so both models are scored on
+the same real data.
+
+## Results
+
+Average of 100 runs on `heart.csv`:
+
+| Data | Existing SVM | With poison detection |
+|------|--------------|-----------------------|
+| Full dataset (303 rows) | 56.7% +- 6.7 | 64.6% +- 6.2 |
+| One worker's half (151 rows) | 59.4% +- 8.1 | 59.3% +- 7.1 |
+
+Detection helps on the full dataset. On a worker's half the test set is only
+31 rows, so single runs swing by several points and the two models come out
+even on average.
 
 ## Run
 

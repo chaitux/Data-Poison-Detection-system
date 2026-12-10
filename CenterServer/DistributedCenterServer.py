@@ -18,14 +18,29 @@ from sklearn.metrics import accuracy_score
 from sklearn import svm
 from sklearn.model_selection import train_test_split
 
+def poisonData(X_train, y_train):
+    # add 10% scaled copies of training rows with flipped labels
+    idx = np.random.choice(len(X_train), int(len(X_train) * 0.1), replace=False)
+    X_poison = X_train[idx] * np.random.uniform(3, 6, size=X_train[idx].shape)
+    y_poison = 1 - y_train[idx]
+    return np.vstack([X_train, X_poison]), np.concatenate([y_train, y_poison])
+
 main = tkinter.Tk()
 main.title("Data Poison Detection Schemes for Distributed Machine Learning")
 main.geometry("1300x1200")
 
-global filename
-global svm_acc,basic_acc,semi_acc
-global part1,part2
-global first,second
+filename = None
+svm_acc = basic_acc = semi_acc = None
+first = second = None
+
+def sendToWorker(port, dataset):
+    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    client.connect(('localhost', port))
+    client.sendall(json.dumps({"type":"basicDML","dataset": dataset}).encode())
+    client.shutdown(socket.SHUT_WR)
+    data = client.makefile('rb').read()
+    client.close()
+    return json.loads(data.decode())
 
 def upload():
     global filename
@@ -39,6 +54,9 @@ def divideDataset():
     global part1,part2
     global header
     text.delete('1.0', END)
+    if filename is None:
+        messagebox.showerror("Error", "Upload a dataset first")
+        return
     part1 = ''
     part2 = ''
     header = ''
@@ -75,23 +93,16 @@ def runBasic():
     global first,second
     text.delete('1.0', END)
     global svm_acc,basic_acc
-    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM) 
-    client.connect(('localhost', 2222))
-    jsondata = json.dumps({"type":"basicDML","dataset": first})
-    message = client.send(jsondata.encode())
-    data = client.recv(1000)
-    data = json.loads(data.decode())
+    if first is None:
+        messagebox.showerror("Error", "Upload and divide the dataset first")
+        return
+    data = sendToWorker(2222, first)
     svm_acc = float(str(data.get("existing")))
     basic_acc = float(str(data.get("dml")))
     text.insert(END,"Existing SVM Accuracy Received from Worker1 : "+str(svm_acc)+"\n")
     text.insert(END,"DML SVM Accuracy Received from Worker1 : "+str(basic_acc)+"\n")
 
-    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM) 
-    client.connect(('localhost', 3333))
-    jsondata = json.dumps({"type":"basicDML","dataset": first})
-    message = client.send(jsondata.encode())
-    data = client.recv(1000)
-    data = json.loads(data.decode())
+    data = sendToWorker(3333, second)
     svm_acc1 = float(str(data.get("existing")))
     basic_acc1 = float(str(data.get("dml")))
     text.insert(END,"Existing SVM Accuracy Received from Worker2 : "+str(svm_acc1)+"\n")
@@ -106,10 +117,14 @@ def runBasic():
 
 def runSemi():
     global semi_acc
+    if filename is None:
+        messagebox.showerror("Error", "Upload a dataset first")
+        return
     dataset = pd.read_csv(filename)
     dataset = dataset.values
     X, Y = dataset[:, :-1], dataset[:, -1]
     X_train, X_test, y_train, y_test = train_test_split(X, Y, test_size=0.2)
+    X_train, y_train = poisonData(X_train, y_train)
     iso = IsolationForest(contamination=0.1)
     yhat = iso.fit_predict(X_train)
     mask = yhat != -1
@@ -123,6 +138,9 @@ def runSemi():
 
     
 def graph():
+    if None in (svm_acc, basic_acc, semi_acc):
+        messagebox.showerror("Error", "Run Basic-DML and Semi-DML first")
+        return
     height = [svm_acc,basic_acc,semi_acc]
     bars = ('Existing SVM Accuracy', 'Basic DML Accuracy','Semi DML Accuracy')
     y_pos = np.arange(len(bars))
